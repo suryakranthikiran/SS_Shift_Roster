@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insurance Team Shift Roster Planner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <!-- ========================================================================
+       Top Navigation Header
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">SS</div>
+        <div>
+          <h1>Team Shift Roster Planner</h1>
+          <p>Fair monthly scheduling for Morning, Afternoon, Sun–Thu, Manager &amp; Weekend shifts</p>
+        </div>
+      </div>
+
+      <div class="period-selector" role="group" aria-label="Roster Month and Year Selection">
+        <label for="monthSelect">Month</label>
+        <select id="monthSelect" aria-label="Select Month"></select>
+
+        <label for="yearSelect">Year</label>
+        <select id="yearSelect" aria-label="Select Year"></select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-Only Header -->
+  <div class="print-header" id="printHeader">
+    <h1 id="printTitle">Monthly Shift Roster</h1>
+    <p id="printSubtitle"></p>
+  </div>
+
+  <!-- ========================================================================
+       Main Application Layout
+       ======================================================================== -->
+  <main class="app-container">
+    <!-- Left Sidebar: Settings, Team Members, Backup, How to Use -->
+    <aside class="sidebar" aria-label="Roster Configuration">
+      <!-- Manager & Fixed Shifts Card -->
+      <section class="card" aria-labelledby="managerCardTitle">
+        <div class="card-header">
+          <h2 id="managerCardTitle">Fixed Shifts &amp; Work Rules</h2>
+          <span class="badge badge-blue">Max 5 Days/Wk</span>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label" for="managerNameInput">Manager (Fixed Mon–Fri, 11 AM–9 PM)</label>
+            <div class="inline-form">
+              <input type="text" id="managerNameInput" class="form-input" placeholder="Enter manager name"
+                maxlength="60" />
+              <button type="button" id="saveManagerBtn" class="btn btn-secondary">Save</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sunThuNameInput">Dedicated Sun–Thu Morning (6 AM–3 PM)</label>
+            <div class="inline-form">
+              <input type="text" id="sunThuNameInput" class="form-input" placeholder="Enter name (or leave blank)"
+                maxlength="60" />
+              <button type="button" id="saveSunThuBtn" class="btn btn-secondary">Save</button>
+            </div>
+            <label class="checkbox-row" style="margin-top: 0.45rem; font-size: 0.8rem; color: var(--text-secondary);">
+              <input type="checkbox" id="sunThuReplacesMorningCheckbox" />
+              <span>Sole Morning coverage Sun–Thu (rotate Friday Morning only)</span>
+            </label>
+          </div>
+
+          <div class="shift-legend" aria-label="Shift Schedule Timings">
+            <div class="legend-item">
+              <span><span class="legend-dot dot-sunthu"></span><strong>Sun–Thu Morning</strong></span>
+              <span>6:00 AM – 3:00 PM (Off Fri–Sat)</span>
+            </div>
+            <div class="legend-item">
+              <span><span class="legend-dot dot-morning"></span><strong>Morning Shift (3 Staff)</strong></span>
+              <span>6:00 AM – 3:00 PM</span>
+            </div>
+            <div class="legend-item">
+              <span><span class="legend-dot dot-afternoon"></span><strong>Afternoon Shift (4 Staff)</strong></span>
+              <span>12:00 PM – 9:00 PM</span>
+            </div>
+            <div class="legend-item">
+              <span><span class="legend-dot dot-manager"></span><strong>Manager Shift</strong></span>
+              <span>11:00 AM – 9:00 PM (Mon–Fri)</span>
+            </div>
+            <div class="legend-item">
+              <span><span class="legend-dot dot-weekend"></span><strong>Sat &amp; Sun (2 Staff/Day)</strong></span>
+              <span>Sat: 1 AM + 1 PM | Sun: Miao AM + 1 PM</span>
+            </div>
+            <div class="legend-item" style="background: var(--primary-50); color: var(--primary-900);">
+              <span><strong>Weekly Work Cap</strong></span>
+              <span><strong>5 Working Days / Week Max</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team Members Card -->
+      <section class="card" aria-labelledby="teamCardTitle">
+        <div class="card-header">
+          <h2 id="teamCardTitle">Team Members</h2>
+          <span class="badge badge-blue" id="activeMemberCountBadge">0 Active</span>
+        </div>
+        <div class="card-body">
+          <form id="addMemberForm" class="inline-form" autocomplete="off">
+            <label for="newMemberName" class="sr-only">New team member name</label>
+            <input type="text" id="newMemberName" class="form-input" placeholder="Add team member name..."
+              maxlength="60" required />
+            <button type="submit" class="btn btn-primary">Add</button>
+          </form>
+
+          <ul id="memberList" class="member-list" aria-label="Team members list"></ul>
+        </div>
+      </section>
+
+      <!-- Data & Backup Card -->
+      <section class="card" aria-labelledby="backupCardTitle">
+        <div class="card-header">
+          <h2 id="backupCardTitle">Backup &amp; Storage</h2>
+          <span class="badge badge-muted">Offline Local</span>
+        </div>
+        <div class="card-body">
+          <div class="backup-actions">
+            <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
+            <button type="button" id="importJsonBtn" class="btn btn-outline">Import JSON</button>
+            <input type="file" id="importJsonInput" accept="application/json,.json" class="sr-only"
+              aria-label="Import JSON backup file" />
+            <button type="button" id="resetAllDataBtn" class="btn btn-danger-outline full-width">Reset All App
+              Data</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Use Card -->
+      <section class="card" aria-labelledby="howToTitle">
+        <div class="card-header">
+          <h2 id="howToTitle">How to Use</h2>
+        </div>
+        <div class="card-body">
+          <ol class="how-to-list">
+            <li><strong>Set up fixed &amp; rotating staff:</strong> Enter your Manager (Mon–Fri) and Dedicated Sun–Thu
+              Morning person (6 AM–3 PM, Fri–Sat off), then manage rotating team members above.</li>
+            <li><strong>5-day weekly cap:</strong> Every team member is strictly limited to <strong>5 working days per
+                week</strong> (Mon–Sun). Weekend workers automatically get 2 weekdays off.</li>
+            <li><strong>Mark unavailability:</strong> Click <em>Edit / Leave</em> on any member to block specific dates
+              or weekends. Unavailable staff are never auto-assigned.</li>
+            <li><strong>Generate &amp; Shuffle:</strong> Pick a Month and Year, then click <em>Generate /
+                Regenerate</em> or <em>Shuffle Roster</em> for a balanced schedule.</li>
+            <li><strong>Adjust, Export &amp; Print:</strong> Override any shift via dropdowns, export to CSV/JSON, or
+              use <em>Print Roster</em> for a clean printout.</li>
+          </ol>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Main Workspace: Toolbar, Alerts, Roster, Totals -->
+    <div class="main-content">
+      <!-- Action Toolbar -->
+      <section class="toolbar" aria-label="Roster Actions">
+        <div class="toolbar-group">
+          <button type="button" id="generateBtn" class="btn btn-primary">Generate / Regenerate</button>
+          <button type="button" id="shuffleBtn" class="btn btn-secondary">Shuffle Roster</button>
+          <button type="button" id="resetRosterBtn" class="btn btn-danger-outline">Reset Month</button>
+        </div>
+
+        <div class="toolbar-group">
+          <div class="view-toggle" role="group" aria-label="Roster View Mode">
+            <button type="button" id="tableViewBtn" class="active" aria-pressed="true">Table View</button>
+            <button type="button" id="calendarViewBtn" aria-pressed="false">Calendar View</button>
+          </div>
+          <button type="button" id="exportCsvBtn" class="btn btn-outline">Export CSV</button>
+          <button type="button" id="printBtn" class="btn btn-outline">Print Roster</button>
+        </div>
+      </section>
+
+      <!-- Validation / Feedback Banner -->
+      <div id="alertBox" class="alert-box" role="status" aria-live="polite"></div>
+
+      <!-- Roster Display Card -->
+      <section class="card" aria-labelledby="rosterCardTitle">
+        <div class="card-header">
+          <h2 id="rosterCardTitle">Monthly Roster</h2>
+          <span class="badge badge-blue" id="rosterStatusBadge">Not Generated</span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyRosterState" class="empty-state">
+          <h3>No roster generated for this month yet</h3>
+          <p>Click <strong>Generate / Regenerate</strong> or <strong>Shuffle Roster</strong> to automatically create a
+            fair schedule.</p>
+          <button type="button" id="emptyGenerateBtn" class="btn btn-primary">Generate Roster Now</button>
+        </div>
+
+        <!-- Table View -->
+        <div id="tableViewContainer" class="table-wrapper" style="display: none;">
+          <table class="roster-table" aria-label="Monthly Shift Roster Table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Day</th>
+                <th>
+                  Sun–Thu Morning
+                  <span class="th-sub">6:00 AM – 3:00 PM (Fixed)</span>
+                </th>
+                <th>
+                  Morning Shift (3)
+                  <span class="th-sub">6:00 AM – 3:00 PM</span>
+                </th>
+                <th>
+                  Afternoon Shift (4)
+                  <span class="th-sub">12:00 PM – 9:00 PM</span>
+                </th>
+                <th>
+                  Manager Shift
+                  <span class="th-sub">11:00 AM – 9:00 PM (Mon–Fri)</span>
+                </th>
+                <th>
+                  Weekend Summary
+                  <span class="th-sub">Sat (2) &amp; Sun (Miao + 1)</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Calendar Grid View -->
+        <div id="calendarViewContainer" style="display: none;">
+          <div id="calendarGrid" class="calendar-grid" aria-label="Monthly Calendar Roster"></div>
+        </div>
+      </section>
+
+      <!-- Employee Assignment Totals Card -->
+      <section class="card totals-card" aria-labelledby="totalsCardTitle">
+        <div class="card-header">
+          <h2 id="totalsCardTitle">Employee Assignment Totals</h2>
+          <span class="badge badge-muted" id="totalsSubtitle">Current Month</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="totals-table" aria-label="Employee Shift Totals">
+            <thead>
+              <tr>
+                <th>Team Member</th>
+                <th>Status</th>
+                <th class="num">Morning</th>
+                <th class="num">Afternoon</th>
+                <th class="num">Weekend</th>
+                <th class="num">Total</th>
+                <th class="num">Max Days/Wk</th>
+                <th class="no-print">Workload Balance</th>
+              </tr>
+            </thead>
+            <tbody id="totalsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       Edit Member & Unavailability Modal
+       ======================================================================== -->
+  <div id="memberModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="modalTitle">Edit Team Member</h3>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editMemberId" />
+
+        <div class="form-group">
+          <label class="form-label" for="editMemberName">Full Name</label>
+          <input type="text" id="editMemberName" class="form-input" maxlength="60" required />
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="editMemberActive" />
+            <span>Active (eligible for shift assignments)</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="editMemberNoWeekends" />
+            <span>Unavailable for <strong>all weekends</strong></span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label" id="weekendBlockLabel">Unavailable for specific weekends (selected month)</span>
+          <div id="modalWeekendChecks" class="weekend-check-grid" aria-labelledby="weekendBlockLabel"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="unavailableDatePicker">Unavailable for specific dates</label>
+          <div class="inline-form">
+            <input type="date" id="unavailableDatePicker" class="form-input" />
+            <button type="button" id="addUnavailableDateBtn" class="btn btn-secondary">Add Date</button>
+          </div>
+          <div id="unavailableDateChips" class="chip-list" aria-label="Unavailable dates list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelModalBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="saveMemberModalBtn" class="btn btn-primary">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       Application JavaScript (Modular, Vanilla JS, Offline-First)
+       ======================================================================== -->
+  <script src="app.js" defer></script>
+</body>
+
+</html>
